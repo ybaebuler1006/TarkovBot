@@ -2,10 +2,122 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TarkovBot</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 640px;
+        margin: 40px auto;
+        padding: 0 16px;
+        background: #141619;
+        color: #e9ecef;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin-bottom: 12px;
+      }
+      #chat {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #343a40;
+        border-radius: 8px;
+        padding: 12px;
+        background: #1c1f24;
+        margin-bottom: 12px;
+      }
+      .msg {
+        margin: 8px 0;
+        white-space: pre-wrap;
+        line-height: 1.5;
+      }
+      .user {
+        color: #74c0fc;
+        text-align: right;
+      }
+      .bot {
+        color: #d8f5a2;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+      }
+      input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #495057;
+        background: #212529;
+        color: #fff;
+      }
+      button {
+        padding: 10px 16px;
+        border-radius: 6px;
+        border: none;
+        background: #339af0;
+        color: #fff;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    </style>
   </head>
   <body>
     <h1>TarkovBot</h1>
-    <p>Escape from Tarkov 도우미 CLI 봇입니다. (실행은 로컬 터미널에서 진행)</p>
+    <div id="chat"></div>
+    <form id="form">
+      <input
+        id="input"
+        type="text"
+        placeholder="예: M855A1 시세랑 판매처 알려줘"
+        required
+      />
+      <button id="send" type="submit">전송</button>
+    </form>
+
+    <script>
+      const API_URL = "http://localhost:3000/api/chat"; // 배포 후 Render 등 서버 주소로 교체
+      const chat = document.getElementById("chat");
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const sendBtn = document.getElementById("send");
+
+      function addMessage(text, cls) {
+        const div = document.createElement("div");
+        div.className = `msg ${cls}`;
+        div.textContent = text;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+        return div;
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const question = input.value.trim();
+        if (!question) return;
+
+        addMessage(question, "user");
+        input.value = "";
+        sendBtn.disabled = true;
+        const loading = addMessage("답변 생성 중...", "bot");
+
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+          const data = await res.json();
+          loading.textContent =
+            data.answer || `오류: ${data.error || "응답 없음"}`;
+        } catch (err) {
+          loading.textContent = "서버에 연결할 수 없습니다.";
+        } finally {
+          sendBtn.disabled = false;
+        }
+      });
+    </script>
   </body>
 </html>
